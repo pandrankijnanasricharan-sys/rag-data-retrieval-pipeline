@@ -1,0 +1,11 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+storage/
+*.sqlite3
+*.npy
+*.index
+.streamlit/
