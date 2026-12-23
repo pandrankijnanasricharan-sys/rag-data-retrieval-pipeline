@@ -1,0 +1,13 @@
+# Retrieval Systems — Sample Knowledge Base
+
+Dense retrieval converts text into vector embeddings and compares a query vector with document vectors. Similarity is commonly measured with cosine similarity or inner product after normalization. Dense retrieval is useful when a query and a document use different words but express related meanings.
+
+Sparse retrieval uses lexical matching. BM25 is a ranking function that scores documents using term frequency, inverse document frequency, and document length normalization. It is effective for exact names, identifiers, technical terms, and rare keywords.
+
+Hybrid retrieval combines dense and sparse retrieval. Reciprocal Rank Fusion combines ranked lists using reciprocal rank contributions. Weighted fusion combines normalized scores using a configurable dense-search weight and sparse-search weight.
+
+Maximum Marginal Relevance (MMR) balances query relevance with diversity. It can reduce redundant passages in the final result set.
+
+Parent-child retrieval indexes smaller child passages for precise matching, then returns the larger parent passage to preserve surrounding context.
+
+Retrieval evaluation can use Precision@K, Recall@K, Mean Reciprocal Rank (MRR), and Normalized Discounted Cumulative Gain (NDCG@K). A useful evaluation set contains representative queries and known relevant chunks.
