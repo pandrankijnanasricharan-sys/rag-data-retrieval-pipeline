@@ -1,4 +1,4 @@
-# RAG Data Retrieval Pipeline — Advanced Edition
+# RAG Data Retrieval Pipeline 
 
 A modular, offline-testable RAG retrieval system with multiple chunking and retrieval strategies, persistent metadata/vector storage, evaluation metrics and a Streamlit comparison interface. This upgrade expands the existing Week 2 project while retaining parent-child retrieval and both fusion approaches.
 
