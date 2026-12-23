@@ -45,3 +45,20 @@ def test_document_metadata_is_persisted(pipeline,tmp_path):
     pipeline.ingest_file(p)
     docs=pipeline.documents()
     assert docs and docs[0]["document_name"]=="manual.md"
+
+
+def test_markdown_chunking_preserves_heading(pipeline,tmp_path):
+    p=tmp_path/"guide.md"; p.write_text("# Overview\nRAG combines retrieval and generation.\n\n## Storage\nFAISS stores vectors.",encoding="utf-8")
+    result=pipeline.ingest_file(p,chunk_strategy="markdown",chunk_size=300,overlap=20)
+    assert result["chunks"] >= 1
+    assert any("# Overview" in c.text or "## Storage" in c.text for c in pipeline.repo.chunks())
+
+def test_semantic_chunking_falls_back_or_splits(pipeline,tmp_path):
+    p=tmp_path/"semantic.txt"; p.write_text(("Dense retrieval compares vector embeddings. "*8)+("SQLite stores relational metadata. "*8),encoding="utf-8")
+    result=pipeline.ingest_file(p,chunk_strategy="semantic",chunk_size=180,overlap=20)
+    assert result["chunks"] >= 1
+
+def test_multi_query_retrieval_offline(pipeline,tmp_path):
+    p=tmp_path/"queries.txt"; p.write_text("BM25 is a sparse keyword retrieval ranking method. Vector search uses dense embeddings.",encoding="utf-8")
+    pipeline.ingest_file(p)
+    assert pipeline.retrieve("BM25 keyword ranking",method="multi_query",top_k=2)

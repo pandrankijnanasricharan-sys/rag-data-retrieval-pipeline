@@ -8,6 +8,8 @@ from .embeddings import build_embedder
 from .storage import Repository
 from .retrievers import dense_search, bm25_search, reciprocal_rank_fusion, weighted_fusion, mmr_search
 from .models import RetrievalResult
+from .multi_query import multi_query_search
+from .reranking import CrossEncoderReranker
 
 class RetrievalPipeline:
     """Ingestion + multiple interchangeable retrieval strategies."""
@@ -22,7 +24,7 @@ class RetrievalPipeline:
         sha = hashlib.sha256(raw).hexdigest()
         document_id = sha[:16]
         records = load_document(path)
-        children, parents = make_chunks(records, document_id, path.name, chunk_strategy, chunk_size, overlap)
+        children, parents = make_chunks(records, document_id, path.name, chunk_strategy, chunk_size, overlap, self.embedder)
         if not children:
             raise ValueError(f"No extractable text found in {path.name}")
         vectors = self.embedder.embed_documents([c.text for c in children])
@@ -53,7 +55,19 @@ class RetrievalPipeline:
             parent_ids = list(dict.fromkeys(r.chunk.parent_id for r in child_hits if r.chunk.parent_id))
             parents = self.repo.parents_by_ids(parent_ids)
             return [RetrievalResult(p, 1.0/(i+1), "parent_child") for i,p in enumerate(parents[:top_k])]
-        raise ValueError("Unknown method. Choose dense, bm25, hybrid_rrf, hybrid_weighted, mmr, parent_child.")
+        if method == "multi_query":
+            client = None
+            if self.settings.gemini_api_key:
+                from google import genai
+                client = genai.Client(api_key=self.settings.gemini_api_key)
+            return multi_query_search(query, lambda q, top_k: reciprocal_rank_fusion([
+                dense_search(q,chunks,vectors,self.embedder,top_k=top_k,document_name=document_name),
+                bm25_search(q,chunks,top_k=top_k,document_name=document_name)],top_k=top_k), top_k, client, self.settings.generation_model)
+        if method == "rerank":
+            candidates = reciprocal_rank_fusion([dense,sparse],top_k=max(top_k*4,20))
+            reranker = CrossEncoderReranker()
+            return reranker.rerank(query,candidates,top_k)
+        raise ValueError("Unknown method. Choose dense, bm25, hybrid_rrf, hybrid_weighted, mmr, parent_child, multi_query, rerank.")
 
     def answer(self, query, method="hybrid_rrf", top_k=5):
         results = self.retrieve(query, method, top_k)

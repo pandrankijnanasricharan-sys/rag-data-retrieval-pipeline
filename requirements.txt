@@ -1,8 +1,12 @@
 numpy>=1.26,<3
 streamlit>=1.40
+pandas>=2.0
 python-dotenv>=1.0
 pypdf>=5.0
 python-docx>=1.1
 google-genai>=1.0
 pytest>=8.0
-# Optional FAISS acceleration (install if a compatible wheel is available):\n# faiss-cpu>=1.8
+# Optional acceleration / advanced reranking:
+# faiss-cpu>=1.8
+# rank-bm25>=0.2.2
+# sentence-transformers>=3.0
